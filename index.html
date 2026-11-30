@@ -580,7 +580,7 @@
   <script src="./cards.js"></script>
   <script>
     (function () {
-            const GAS_URL = "https://script.google.com/macros/s/AKfycbx53xmtH1wbyVTfLUdHNobsbN91Ar7F-zodmHtwgzIT4kp6YHE5YdYbyVVCi1ALIv0qCg/exec";
+      const GAS_URL = "https://script.google.com/macros/s/AKfycbyoj05pCO8gvAJwjL9FZOB67Y4xT1C3QTvvG0gsbf_lH9cvXeq6FTltORZ9vCam-9rT/exec";
       const IMAGE_DIR = "./jpg_cards";
       const VIDEO_DIR = "./videos";
 
@@ -844,29 +844,6 @@
           body: JSON.stringify(entry)
         }, 3500).catch(() => {});
       }
-      function sendTotalStats(pulledItems) {
-        if (!GAS_URL) return;
-        let ssr = 0, sr = 0, r = 0;
-        pulledItems.forEach(c => {
-          if (c.rarity === "SSR") ssr++;
-          else if (c.rarity === "SR") sr++;
-          else r++;
-        });
-        try {
-          fetch(GAS_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain" },
-            body: JSON.stringify({
-              type: "total_stats",
-              pullCount: pulledItems.length,
-              ssrCount: ssr,
-              srCount: sr,
-              rCount: r
-            })
-          }).catch(() => {});
-        } catch {}
-      }
 
       function pickCard(srPlusOnly) {
         const ssr = pool.filter(x => x.rarity === "SSR");
@@ -907,7 +884,6 @@
         for (let i = 0; i < count; i++) {
           pulls.push(pickCard(count === 10 && i === 9));
         }
-        sendTotalStats(pulls);
 
         const srOrBetter = pulls.filter(c => c.rarity === "SR" || c.rarity === "SSR");
         if (srOrBetter.length > 0) {
