@@ -582,26 +582,25 @@
       const REAL_GAS_URL = "https://script.google.com/macros/s/AKfycbzgAKkw-rKFvmV635kbS4pfhHmkYgP7Nl_GtGA45t2Bdhc8ebeqOAFx6Fna9Qfs_BeA2A/exec";
       const ADMIN_GAS_URL = "https://script.google.com/macros/s/AKfycbxxwCC_QIUTG-wfC7aidb_60oz4LYduNJzJmGhCPwVyljo-b0KGX0B2t-FbEAx9mKXgyw/exec";
 
-      function isRealModeSaved() {
-        if (window.GachaSystem) {
+      function isRealMode() {
+        if (window.GachaSystem && typeof window.GachaSystem.getState === "function") {
           return window.GachaSystem.getState().mode === "real";
         }
         try {
           const saved = JSON.parse(localStorage.getItem("grimoire_gacha_save_v1") || "{}");
-          return saved.mode === "real";
+          return saved && saved.mode === "real";
         } catch {
           return false;
         }
       }
 
       function getActiveGasUrl() {
-        return isRealModeSaved() ? REAL_GAS_URL : GAS_URL;
+        return isRealMode() ? GAS_URL : SIM_GAS_URL;
       }
 
       function getActiveLogStorageKey() {
-        return isRealModeSaved() ? "grimoire_rare_logs_real_v1" : "grimoire_rare_logs_v1";
+        return isRealMode() ? "gacha_logs_real_v6" : "gacha_logs_sim_v6";
       }
-
 
       const IMAGE_DIR = "./jpg_cards";
       const VIDEO_DIR = "./videos";
@@ -1242,7 +1241,7 @@
   <script>
   (function () {
     var ADMIN_GAS_URL = "https://script.google.com/macros/s/AKfycbxxwCC_QIUTG-wfC7aidb_60oz4LYduNJzJmGhCPwVyljo-b0KGX0B2t-FbEAx9mKXgyw/exec";
-    var STORAGE_KEY = "grimoire_gacha_save_v2";
+    var STORAGE_KEY = "grimoire_gacha_save_v3";
     var ADMIN_CACHE_KEY = "grimoire_admin_cache_v1";
     var MONTHLY_ALLOWANCE = 50000;
     var DEFAULT_REAL_COST = 3000;
