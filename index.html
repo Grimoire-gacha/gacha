@@ -944,13 +944,16 @@
           }
         }
 
-        if (bannerConfig && Array.isArray(bannerConfig.pickups) && bannerConfig.pickups.length > 0) {
+         if (bannerConfig && Array.isArray(bannerConfig.pickups) && bannerConfig.pickups.length > 0) {
           const puCards = target.filter(c => bannerConfig.pickups.some(pu => toNFC(c.name).includes(toNFC(pu))));
           const puRatio = (typeof bannerConfig.pickupRate === "number") ? (bannerConfig.pickupRate / 100) : 0.5;
           if (puCards.length > 0 && Math.random() < puRatio) {
             return puCards[Math.floor(Math.random() * puCards.length)];
           }
         }
+
+        return target[Math.floor(Math.random() * target.length)];
+      }
 
       function getHighestRarity(items) {
         if (items.some(c => c.rarity === "SSR")) return "SSR";
