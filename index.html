@@ -837,8 +837,9 @@
 
       function pullLogs() {
         const badge = document.getElementById("syncBadge");
-        const activeUrl = getActiveGasUrl();
-        const storageKey = getActiveLogStorageKey();
+        const real = isRealMode();
+        const storageKey = real ? "gacha_logs_real_v6" : "gacha_logs_sim_v6";
+
         try {
           const cached = JSON.parse(localStorage.getItem(storageKey) || "[]");
           logs = Array.isArray(cached) ? cached.map(normalizeLogItem).slice(0, 10) : [];
@@ -847,12 +848,17 @@
         }
         renderLogs();
 
-        if (!activeUrl) {
+        if (!real) {
+          if (badge) badge.textContent = "シミュレーター履歴";
+          return;
+        }
+
+        if (!GAS_URL) {
           if (badge) badge.textContent = "ローカル表示";
           return;
         }
         if (badge) badge.textContent = "同期中...";
-        fetchWithTimeout(`${activeUrl}?t=${Date.now()}`, { method: "GET" }, 3500)
+        fetchWithTimeout(`${GAS_URL}?t=${Date.now()}`, { method: "GET" }, 3500)
           .then((res) => res.json())
           .then((data) => {
             if (Array.isArray(data)) {
@@ -868,19 +874,13 @@
       }
 
       function sendLog(entry) {
-        const activeUrl = getActiveGasUrl();
-        if (!activeUrl) return;
-        fetchWithTimeout(activeUrl, {
+        if (!isRealMode() || !GAS_URL) return;
+        fetchWithTimeout(GAS_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(entry)
         }, 3500).catch(() => {});
       }
-
-      window.reloadModeLogs = function () {
-        pullLogs();
-      };
-
 
       function pickCard(pullNumber, totalCount, bannerConfig) {
         let basePool = pool;
