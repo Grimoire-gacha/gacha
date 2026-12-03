@@ -882,6 +882,10 @@
         }, 3500).catch(() => {});
       }
 
+      window.reloadModeLogs = function () {
+        pullLogs();
+      };
+
       function pickCard(pullNumber, totalCount, bannerConfig) {
         let basePool = pool;
         let applyCharFilterToRarity = false;
