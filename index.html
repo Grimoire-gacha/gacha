@@ -1988,7 +1988,23 @@ var box = el("section", "box dynamic-gacha-box");
         leftGroup.style.cssText = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;";
 
         if (g.headingText) {
-          var headingBadge = el("div", "", g.headingText);
+          var resolvedHeading = String(g.headingText);
+          if (resolvedHeading.indexOf("[箱]") !== -1) {
+            var curBoxNum = 1;
+            if (g.boxId && state.boxProgress[g.boxId] && state.boxProgress[g.boxId].step) {
+              curBoxNum = state.boxProgress[g.boxId].step;
+            }
+            resolvedHeading = resolvedHeading.replace(/\[箱\]/g, curBoxNum + "箱目");
+          }
+          if (resolvedHeading.indexOf("[ステップ]") !== -1) {
+            var curStepNum = g.stepNum || 1;
+            resolvedHeading = resolvedHeading.replace(/\[ステップ\]/g, curStepNum + "ステップ目");
+          }
+          if (resolvedHeading.indexOf("[回]") !== -1) {
+            var nextTryNum = pulledTimes + 1;
+            resolvedHeading = resolvedHeading.replace(/\[回\]/g, nextTryNum + "回目");
+          }
+          var headingBadge = el("div", "", resolvedHeading);
           headingBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
           leftGroup.appendChild(headingBadge);
         }
