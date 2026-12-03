@@ -835,7 +835,10 @@
         poolLoaded = true;
       }
 
+      let pullRequestId = 0;
+
       function pullLogs() {
+        const reqId = ++pullRequestId;
         const badge = document.getElementById("syncBadge");
         const activeUrl = getActiveGasUrl();
         const storageKey = getActiveLogStorageKey();
@@ -855,6 +858,7 @@
         fetchWithTimeout(`${activeUrl}?t=${Date.now()}`, { method: "GET" }, 3500)
           .then((res) => res.json())
           .then((data) => {
+            if (reqId !== pullRequestId) return;
             if (Array.isArray(data)) {
               logs = data.map(normalizeLogItem).slice(0, 10);
               try { localStorage.setItem(storageKey, JSON.stringify(logs)); } catch {}
@@ -863,6 +867,7 @@
             }
           })
           .catch(() => {
+            if (reqId !== pullRequestId) return;
             if (badge) badge.textContent = "キャッシュ表示";
           });
       }
