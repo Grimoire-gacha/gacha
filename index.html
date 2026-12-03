@@ -863,7 +863,7 @@
               logs = data.map(normalizeLogItem).slice(0, 10);
               try { localStorage.setItem(storageKey, JSON.stringify(logs)); } catch {}
               renderLogs();
-              if (badge) badge.textContent = "オンライン同期済み";
+              if (badge) badge.textContent = "同期済み";
             }
           })
           .catch(() => {
