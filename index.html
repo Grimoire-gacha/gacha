@@ -1870,20 +1870,43 @@ groupedSteps[g.stepId].push(g);
 result.push(g);
 }
 });
-Object.keys(groupedSteps).forEach(function (sId) {
-var steps = groupedSteps[sId].sort(function (a, b) { return a.stepNum - b.stepNum; });
-var firstNum = steps[0] ? steps[0].stepNum : 1;
-var lastNum = steps[steps.length - 1] ? steps[steps.length - 1].stepNum : 1;
-var curNum = state.stepProgress[sId] || firstNum;
-if (curNum > lastNum) {
-return;
-}
-var chosen = steps.find(function (s) { return s.stepNum === curNum; });
-if (chosen) {
-chosen._totalSteps = steps.length;
-result.push(chosen);
-}
-});
+      function parseStepRange(rawVal) {
+        var s = String(rawVal || "1").replace(/[０-９]/g, function (ch) {
+          return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+        }).trim();
+        var mInf = s.match(/^(\d+)\s*以降$/);
+        if (mInf) {
+          return { min: Number(mInf[1]), max: Infinity };
+        }
+        var mRange = s.match(/^(\d+)\s*[〜～\-－]\s*(\d+)$/);
+        if (mRange) {
+          return { min: Number(mRange[1]), max: Number(mRange[2]) };
+        }
+        var n = Number(s);
+        return { min: n > 0 ? n : 1, max: n > 0 ? n : 1 };
+      }
+
+      Object.keys(groupedSteps).forEach(function (sId) {
+        var steps = groupedSteps[sId].map(function (item) {
+          var range = parseStepRange(item.stepNum);
+          return Object.assign({}, item, { _minStep: range.min, _maxStep: range.max });
+        }).sort(function (a, b) { return a._minStep - b._minStep; });
+
+        var firstNum = steps[0] ? steps[0]._minStep : 1;
+        var lastMax = 1;
+        steps.forEach(function (st) { if (st._maxStep > lastMax) lastMax = st._maxStep; });
+
+        var curNum = state.stepProgress[sId] || firstNum;
+        if (curNum > lastMax) {
+          return;
+        }
+        var chosen = steps.find(function (s) { return curNum >= s._minStep && curNum <= s._maxStep; });
+        if (chosen) {
+          chosen._currentStepNum = curNum;
+          chosen._totalSteps = lastMax;
+          result.push(chosen);
+        }
+      });
 return result;
 }
 function renderDynamicBanners() {
@@ -2002,7 +2025,7 @@ var box = el("section", "box dynamic-gacha-box");
             resolvedHeading = resolvedHeading.replace(/\[箱\]/g, curBoxNum + "箱目");
           }
           if (resolvedHeading.indexOf("[ステップ]") !== -1) {
-            var curStepNum = g.stepNum || 1;
+            var curStepNum = g._currentStepNum || Number(g.stepNum) || 1;
             resolvedHeading = resolvedHeading.replace(/\[ステップ\]/g, curStepNum + "ステップ目");
           }
           if (resolvedHeading.indexOf("[回]") !== -1) {
@@ -2544,9 +2567,10 @@ state.gold -= cost;
 }
 if (bannerConfig) {
 state.gachaCounts[bannerConfig.id] = pulledTimes + times;
-if (bannerConfig.stepId) {
-state.stepProgress[bannerConfig.stepId] = (bannerConfig.stepNum || 1) + 1;
-}
+          if (bannerConfig.stepId) {
+            var baseStep = bannerConfig._currentStepNum || Number(bannerConfig.stepNum) || 1;
+            state.stepProgress[bannerConfig.stepId] = baseStep + times;
+          }
 }
 saveData(state);
 updateUI();
