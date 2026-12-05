@@ -2097,6 +2097,22 @@ var effectiveCost = (pulledTimes === 0 && typeof g.firstCost === "number") ? g.f
 var isTicketGacha = g.ticketName && g.ticketCost > 0;
 var drawCount = g.pullCount || 10;
         var isLimitReached = isReal && typeof g.maxLimit === "number" && g.maxLimit > 0 && pulledTimes >= g.maxLimit;
+        var hasRemainBadge = isReal && typeof g.maxLimit === "number" && g.maxLimit > 0 && !isLimitReached;
+        var remainPullCount = hasRemainBadge ? Math.max(0, g.maxLimit - pulledTimes) : 0;
+
+        function attachRemainBadgeToBtn(targetBtn) {
+          if (!hasRemainBadge || !targetBtn) return;
+          targetBtn.style.position = "relative";
+          targetBtn.style.overflow = "visible";
+          var rBadge = el("div", "");
+          rBadge.style.cssText = "position:absolute; top:-11px; left:-6px; background:linear-gradient(135deg,#dc2626,#991b1b); border:1.5px solid #fef08a; color:#ffffff; border-radius:10px; padding:2px 8px; line-height:1.15; text-align:center; box-shadow:0 3px 8px rgba(0,0,0,0.6); pointer-events:none; z-index:5;";
+          var topTxt = el("div", "", "残り");
+          topTxt.style.cssText = "font-size:9.5px; font-weight:800; color:#fef08a;";
+          var btmTxt = el("div", "", remainPullCount + "回");
+          btmTxt.style.cssText = "font-size:12.5px; font-weight:900; color:#ffffff;";
+          rBadge.append(topTxt, btmTxt);
+          targetBtn.appendChild(rBadge);
+        }
 
         if (isReal) {
           if (isLimitReached) {
@@ -2121,11 +2137,13 @@ var drawCount = g.pullCount || 10;
               var maxMultiTimes = Math.min(maxByTicket, maxByLimit);
 
               var gridT = el("div", "pull-grid");
+              if (hasRemainBadge) gridT.style.marginTop = "6px";
               var btnSingle = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
               btnSingle.append(el("span", "", "ガチャを引く"));
               btnSingle.onclick = function () {
                 if (typeof runPull === "function") runPull(drawCount, g, 1);
               };
+              attachRemainBadgeToBtn(btnSingle);
 
               if (g.multiPull && maxMultiTimes >= 2) {
                 var btnMulti = Object.assign(el("button", "pull-btn pull-1"), { type: "button" });
@@ -2156,10 +2174,12 @@ var drawCount = g.pullCount || 10;
             box.appendChild(priceLabel);
 
             var gridG = el("div", "pull-grid");
+            if (hasRemainBadge) gridG.style.marginTop = "6px";
             var btnG = Object.assign(el("button", "pull-btn pull-10"), { type: "button" });
             btnG.style.gridColumn = "1 / -1";
             btnG.append(el("span", "", "ガチャを引く"));
             btnG.onclick = function () { if (typeof runPull === "function") runPull(drawCount, g, 1); };
+            attachRemainBadgeToBtn(btnG);
             gridG.appendChild(btnG);
             box.appendChild(gridG);
           }
