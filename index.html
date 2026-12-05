@@ -1000,9 +1000,10 @@
           if (bannerConfig && bannerConfig.boxId && bannerConfig.gachaType !== "ボックス本体") {
             const boxCount = (typeof bannerConfig.boxDrawCount === "number" && bannerConfig.boxDrawCount > 0) ? bannerConfig.boxDrawCount : count;
             window.GachaSystem.drawBonusBox(bannerConfig.boxId, boxCount, pool, bannerConfig.boxLoop);
-          } else if (window.GachaSystem.clearLastBoxResult) {
-            window.GachaSystem.clearLastBoxResult();
-          }
+} else if ((!bannerConfig || !bannerConfig.boxId) && window.GachaSystem.clearLastBoxResult) {
+  window.GachaSystem.clearLastBoxResult();
+}
+
         }
 
         const srOrBetter = pulls.filter(c => !c.isItem && (c.rarity === "SR" || c.rarity === "SSR"));
@@ -1200,7 +1201,7 @@
           grid.appendChild(el);
         });
 
-        inlineBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
         pullLogs();
       }
       try {
@@ -1238,6 +1239,7 @@
 
       document.getElementById("closeResultBtn").onclick = () => {
         document.getElementById("resultInlineBox").classList.remove("active");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
     })();
 
@@ -2012,41 +2014,47 @@ var pulledTimes = state.gachaCounts[g.id] || 0;
 var ownedTickets = g.ticketName ? (state.tickets[g.ticketName] || 0) : 0;
 var box = el("section", "box dynamic-gacha-box");
         var head = el("div", "dynamic-gacha-header");
-        var leftGroup = el("div", "");
-        leftGroup.style.cssText = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;";
+        head.style.cssText = "display:flex; flex-direction:column; align-items:stretch; gap:6px; margin-bottom:8px;";
 
-        if (g.headingText) {
-          var resolvedHeading = String(g.headingText);
-          if (resolvedHeading.indexOf("[箱]") !== -1) {
-            var curBoxNum = 1;
-            if (g.boxId && state.boxProgress[g.boxId] && state.boxProgress[g.boxId].step) {
-              curBoxNum = state.boxProgress[g.boxId].step;
+        if (g.headingText || g.periodText) {
+          var topRow = el("div", "");
+          topRow.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;";
+
+          if (g.headingText) {
+            var resolvedHeading = String(g.headingText);
+            if (resolvedHeading.indexOf("[箱]") !== -1) {
+              var curBoxNum = 1;
+              if (g.boxId && state.boxProgress[g.boxId] && state.boxProgress[g.boxId].step) {
+                curBoxNum = state.boxProgress[g.boxId].step;
+              }
+              resolvedHeading = resolvedHeading.replace(/\[箱\]/g, curBoxNum + "箱目");
             }
-            resolvedHeading = resolvedHeading.replace(/\[箱\]/g, curBoxNum + "箱目");
+            if (resolvedHeading.indexOf("[ステップ]") !== -1) {
+              var curStepNum = g._currentStepNum || Number(g.stepNum) || 1;
+              resolvedHeading = resolvedHeading.replace(/\[ステップ\]/g, curStepNum + "ステップ目");
+            }
+            if (resolvedHeading.indexOf("[回]") !== -1) {
+              var nextTryNum = pulledTimes + 1;
+              resolvedHeading = resolvedHeading.replace(/\[回\]/g, nextTryNum + "回目");
+            }
+            var headingBadge = el("div", "", resolvedHeading);
+            headingBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
+            topRow.appendChild(headingBadge);
           }
-          if (resolvedHeading.indexOf("[ステップ]") !== -1) {
-            var curStepNum = g._currentStepNum || Number(g.stepNum) || 1;
-            resolvedHeading = resolvedHeading.replace(/\[ステップ\]/g, curStepNum + "ステップ目");
+
+          if (g.periodText) {
+            var periodLabel = el("div", "", g.periodText);
+            periodLabel.style.cssText = "color:#ffffff; font-size:12px; font-weight:800; margin-left:auto;";
+            topRow.appendChild(periodLabel);
           }
-          if (resolvedHeading.indexOf("[回]") !== -1) {
-            var nextTryNum = pulledTimes + 1;
-            resolvedHeading = resolvedHeading.replace(/\[回\]/g, nextTryNum + "回目");
-          }
-          var headingBadge = el("div", "", resolvedHeading);
-          headingBadge.style.cssText = "background:#1e293b; border:1px solid #f59e0b; color:#fbbf24; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;";
-          leftGroup.appendChild(headingBadge);
+
+          head.appendChild(topRow);
         }
 
         var titleText = g.title;
-        leftGroup.appendChild(el("div", "dynamic-gacha-title", titleText));
-        head.appendChild(leftGroup);
-
-        if (g.periodText) {
-          var periodLabel = el("div", "", g.periodText);
-          periodLabel.style.cssText = "color:#ffffff; font-size:12px; font-weight:800; margin-left:auto;";
-          head.appendChild(periodLabel);
-        }
+        head.appendChild(el("div", "dynamic-gacha-title", titleText));
         box.appendChild(head);
+
         if (g.desc) {
           var innerBox = el("div", "");
           innerBox.style.cssText = "background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:15px; font-weight:700; color:#f1f5f9; line-height:1.7; word-break:break-word;";
@@ -2463,6 +2471,12 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
       },
       drawDirectBoxCards: function (bannerConfig, drawCount, fallbackPool) {
         var bInfo = getBoxStepItems(bannerConfig.boxId);
+        var beforeMap = {};
+        bInfo.items.forEach(function (it) {
+          var used = bInfo.drawnMap[it.index] || 0;
+          beforeMap[it.index] = Math.max(0, it.total - used);
+        });
+
         var drawnCards = [];
         for (var n = 0; n < drawCount; n++) {
           var bag = [];
@@ -2505,11 +2519,26 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
           }
         }
 
+        var rows = [];
         var allEmpty = true;
         bInfo.items.forEach(function (it) {
           var usedAfter = bInfo.drawnMap[it.index] || 0;
-          if (Math.max(0, it.total - usedAfter) > 0) allEmpty = false;
+          var afterRem = Math.max(0, it.total - usedAfter);
+          if (afterRem > 0) allEmpty = false;
+          rows.push({
+            label: it.label,
+            isFeatured: it.isFeatured,
+            before: beforeMap[it.index],
+            after: afterRem,
+            total: it.total
+          });
         });
+
+        lastBoxSummary = {
+          step: bInfo.step,
+          maxStep: bInfo.maxStep,
+          rows: rows
+        };
 
         var loopMode = bannerConfig.boxLoop || "";
         var prevProg = state.boxProgress[bannerConfig.boxId] || { step: bInfo.step, drawn: {}, history: {} };
@@ -2532,8 +2561,10 @@ toggleLabel.textContent = isReal ? "リアル" : "シミュレーター";
         boxViewSteps[bannerConfig.boxId] = state.boxProgress[bannerConfig.boxId].step;
         saveData(state);
         renderDynamicBanners();
+        renderGrimoireResultBox();
         return drawnCards.length ? drawnCards : [fallbackPool];
       },
+
       tryConsumeForPull: function (count, bannerConfig, repeatTimes) {
         if (state.mode !== "real") return true;
         var times = (typeof repeatTimes === "number" && repeatTimes > 0) ? repeatTimes : 1;
