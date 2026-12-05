@@ -2196,31 +2196,36 @@ navGroup.append(prevBtn, nextBtn);
 gBoxHead.appendChild(navGroup);
 }
 gBoxPanel.appendChild(gBoxHead);
-var gBoxList = el("div", "grimoire-box-list");
-var featuredAllGone = false;
-bInfo.items.forEach(function (item) {
-var used = bInfo.drawnMap[item.index] || 0;
-var rem = Math.max(0, item.total - used);
-if (item.isFeatured && rem === 0) {
-featuredAllGone = true;
-}
-var row = el("div", "grimoire-box-row");
-var nameSpan = el("span", item.isFeatured ? "featured-red" : "", item.label);
-row.append(
-nameSpan,
-formatRatioWithRedZero(rem, item.total)
-);
-gBoxList.appendChild(row);
-});
-gBoxPanel.appendChild(gBoxList);
-var canAdvance = (bInfo.currentActiveStep < bInfo.maxStep) || (g.boxLoop === "最終箱のみ" || g.boxLoop === "最終箱" || g.boxLoop === "全ループ");
-if (bInfo.step === bInfo.currentActiveStep && featuredAllGone && canAdvance) {
-var defaultBtnText = (bInfo.currentActiveStep < bInfo.maxStep) ? "目玉獲得済み！次の箱へ進む" : "目玉獲得済み！箱をリセットする";
-var btnText = g.boxBtnText ? g.boxBtnText : defaultBtnText;
-var nextBoxBtn = Object.assign(el("button", "grimoire-next-btn", btnText), { type: "button" });
-nextBoxBtn.onclick = function () { advanceBoxStep(g.boxId, g.boxLoop); };
-gBoxPanel.appendChild(nextBoxBtn);
-}
+            var gBoxList = el("div", "grimoire-box-list");
+            var featuredAllGone = false;
+            var featuredCustomBtnText = "";
+
+            bInfo.items.forEach(function (item) {
+              var used = bInfo.drawnMap[item.index] || 0;
+              var rem = Math.max(0, item.total - used);
+              if (item.isFeatured && rem === 0) {
+                featuredAllGone = true;
+                if (item.btnText) featuredCustomBtnText = item.btnText;
+              }
+              var row = el("div", "grimoire-box-row");
+              var nameSpan = el("span", item.isFeatured ? "featured-red" : "", item.label);
+              row.append(
+                nameSpan,
+                formatRatioWithRedZero(rem, item.total)
+              );
+              gBoxList.appendChild(row);
+            });
+            gBoxPanel.appendChild(gBoxList);
+
+            var canAdvance = (bInfo.currentActiveStep < bInfo.maxStep) || (g.boxLoop === "最終箱のみ" || g.boxLoop === "最終箱" || g.boxLoop === "全ループ");
+            if (bInfo.step === bInfo.currentActiveStep && featuredAllGone && canAdvance) {
+              var defaultBtnText = (bInfo.currentActiveStep < bInfo.maxStep) ? "目玉獲得済み！次の箱へ進む" : "目玉獲得済み！箱をリセットする";
+              var btnText = featuredCustomBtnText || g.boxBtnText || defaultBtnText;
+              var nextBoxBtn = Object.assign(el("button", "grimoire-next-btn", btnText), { type: "button" });
+              nextBoxBtn.onclick = function () { advanceBoxStep(g.boxId, g.boxLoop); };
+              gBoxPanel.appendChild(nextBoxBtn);
+            }
+
 box.appendChild(gBoxPanel);
 }
 }
